@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>침입 탐지 결과</title>
+    {% if refresh_sec %}<meta http-equiv="refresh" content="{{ refresh_sec }}">{% endif %}
+    <style>
+        body { font-family: Arial, sans-serif; margin: 32px; color: #222; }
+        .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .btn { padding: 9px 14px; border: 1px solid #888; border-radius: 5px; text-decoration: none; color: #222; background: #fff; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #ddd; padding: 9px; text-align: center; vertical-align: middle; }
+        th { background: #f5f5f5; }
+        img { width: 120px; height: 90px; object-fit: cover; }
+        .pager { margin-top: 20px; display: flex; gap: 10px; justify-content: center; }
+        .late { display: block; margin-top: 4px; font-size: 12px; color: #a15c00; }
+        .warn { color: #b00020; font-weight: bold; }
+        .pending { color: #666; font-style: italic; }
+        .why { color: #666; font-size: 12px; margin-top: 2px; }
+        .queue { padding: 10px 14px; border: 1px solid #ccc; border-radius: 6px; background: #f7f7f7; margin-bottom: 12px; }
+        .queue.busy { border-color: #a15c00; background: #fff6e8; }
+    </style>
+</head>
+<body>
+    <div class="top">
+        <h1>침입 탐지 결과</h1>
+        <a class="btn" href="/persons">등록자 관리</a>
+    </div>
+
+    <!-- [3차] 사진 보관 정책 안내: 침입 증거가 필요한 사진만 기간을 정해 보관 -->
+    <p>판별 사진은 {{ keep_days }}일 동안 보관되고 이후 자동 삭제됩니다. 판별 기록은 계속 남습니다.</p>
+    <!-- [4차] 판별 대기 표시: 장애 복구 후 밀린 사진이 몇 장 남았는지 보여줌 -->
+    {% if pending_total %}
+    <div class="queue busy">얼굴 판별 대기 {{ pending_total }}장 · 기록은 저장되었고, 판별 결과는 순서대로 채워집니다 ({{ refresh_sec }}초마다 자동 새로고침)</div>
+    {% else %}
+    <div class="queue">얼굴 판별 대기 없음</div>
+    {% endif %}
+    <!-- [4차] 유실 표시: 파이 대기열 상한을 넘어 저장하지 못한 사진 수 (파이가 전송할 때마다 함께 보냄) -->
+    {% if pi_dropped %}
+    <div class="queue busy">⚠ 라즈베리파이 대기열이 가득 차 저장하지 못한 사진 누적 {{ pi_dropped }}장 (서버 장애가 길었음)</div>
+    {% endif %}
+    <p><a class="btn" href="/">결과 새로고침</a></p>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>촬영 시각</th>
+                <th>이미지</th>
+                <th>상태</th>
+                <th>등록자</th>
+                <th>YOLO Conf.</th>
+                <th>Face Distance</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in rows %}
+            <tr>
+                <td>{{ row.id }}</td>
+                <td>
+                    {{ row.shown_time }}
+                    {% if row.delay_sec %}<span class="late">지연 전송 ({{ row.delay_sec }}초 후 도착)</span>{% endif %}
+                </td>
+                <td>
+                    {% if row.image_available %}
+                    <a href="/detection-image/{{ row.id }}?boxes=1" target="_blank"><img src="/detection-image/{{ row.id }}?boxes=1" alt="판별 입력 이미지" onerror="this.parentElement.replaceWith(document.createTextNode('사진 없음'))"></a>
+                    {% else %}
+                    사진 없음
+                    {% endif %}
+                </td>
+                <td class="{{ 'pending' if row.pending else ('warn' if row.intrusion_status != '등록됨' else '') }}">{{ row.intrusion_status }}</td>
+                <td>{{ row.matched_person_name or '-' }}</td>
+                <td>
+                    {% if row.yolo_confidence is not none %}
+                        {{ '%.4f'|format(row.yolo_confidence) }}
+                    {% else %}-{% endif %}
+                </td>
+                <td>
+                    {% if row.face_distance is not none %}
+                        {{ '%.4f'|format(row.face_distance) }}
+                        <!-- [4차 검증] 판별 근거: 1·2순위 후보와 거리, 얼굴 확률·눈 기울기 -->
+                        {% if row.dist_list %}
+                        <!-- 등록자 전원과의 거리 (가까운 순) -->
+                        <div class="why">{% for name, d in row.dist_list %}{{ name }} {{ d }}{% if not loop.last %} · {% endif %}{% endfor %}</div>
+                        {% endif %}
+                        {% if row.face_score is not none %}<div class="why">얼굴 확률 {{ '%.2f'|format(row.face_score) }} · 눈 기울기 {{ '%+.0f'|format(row.eye_angle or 0) }}°</div>{% endif %}
+                        <!-- [5차] 알아볼 수 없는 얼굴 기준점과의 거리 (작을수록 알아볼 수 없는 얼굴에 가까움) -->
+                        {% if row.ui_distance is not none %}<div class="why">기준점 거리 {{ '%.4f'|format(row.ui_distance) }}</div>{% endif %}
+                    {% else %}-{% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="pager">
+        {% if prev %}
+        <a class="btn" href="/?page={{ page - 1 }}">이전</a>
+        {% endif %}
+        <span>페이지 {{ page }}</span>
+        {% if next %}
+        <a class="btn" href="/?page={{ page + 1 }}">다음</a>
+        {% endif %}
+    </div>
+</body>
+</html>

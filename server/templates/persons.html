@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>등록자 관리</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 32px; color: #222; }
+        .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .card { border: 1px solid #ccc; border-radius: 8px; padding: 20px; margin-bottom: 24px; }
+        .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+        input[type="text"] { width: 220px; padding: 9px; }
+        input[type="file"] { padding: 6px 0; }
+        button, .btn { padding: 9px 14px; border: 1px solid #888; background: #fff; border-radius: 5px; cursor: pointer; text-decoration: none; color: #222; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: center; }
+        th { background: #f5f5f5; }
+        .empty { padding: 24px; text-align: center; color: #777; }
+        .help { margin-top: 10px; color: #666; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <div class="top">
+        <h1>등록자 관리</h1>
+        <a class="btn" href="/">탐지 결과 대시보드</a>
+    </div>
+
+    <div class="card">
+        <h2>신규 등록자 추가</h2>
+        <!-- HTML은 화면 구조를 작성하는 언어입니다.
+             action: 등록 정보를 받을 FastAPI 경로
+             method=post: 정보를 서버로 전송
+             multipart/form-data: 이름과 파일을 함께 전송 -->
+        <form action="/persons/register" method="post" enctype="multipart/form-data">
+            <div class="row">
+                <!-- name은 서버 함수의 name 매개변수와 연결됩니다. -->
+                <input type="text" name="name" placeholder="등록자 이름" required>
+                <!-- files는 서버 함수의 files와 연결됩니다. multiple은 여러 장 선택입니다. -->
+                <input type="file" name="files" accept="image/*" multiple required>
+                <button type="submit">등록</button>
+            </div>
+        </form>
+        <div class="help">
+            여러 장의 이미지를 한 번에 선택할 수 있습니다. 얼굴 검출에 실패한 이미지는 등록에서 제외됩니다.
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>등록자 목록</h2>
+        {% if persons %}
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>이름</th>
+                    <th>등록 이미지 수</th>
+                    <th>등록일</th>
+                    <th>관리</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- FastAPI가 전달한 DB 목록을 Jinja2 반복문으로 출력합니다. -->
+                {% for person in persons %}
+                <tr>
+                    <td>{{ person.id }}</td>
+                    <td>{{ person.name }}</td>
+                    <td>{{ person.image_count }}</td>
+                    <td>{{ person.created_at }}</td>
+                    <td><a class="btn" href="/persons/{{ person.id }}">상세</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty">등록된 사용자가 없습니다.</div>
+        {% endif %}
+    </div>
+</body>
+</html>

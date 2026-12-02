@@ -1,0 +1,12 @@
+# 서버(노트북) 패키지 목록. 정확한 버전은 가상환경에서 `pip freeze > requirements.txt`로 덮어쓰세요.
+fastapi
+uvicorn
+jinja2
+python-multipart
+ultralytics
+retina-face
+deepface
+tf-keras
+opencv-python
+numpy
+mysql-connector-python
