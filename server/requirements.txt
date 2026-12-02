@@ -1,12 +1,15 @@
-# 서버(노트북) 패키지 목록. 정확한 버전은 가상환경에서 `pip freeze > requirements.txt`로 덮어쓰세요.
-fastapi
-uvicorn
-jinja2
-python-multipart
-ultralytics
-retina-face
-deepface
-tf-keras
-opencv-python
-numpy
-mysql-connector-python
+# 서버(노트북, Windows 11, Python 3.10.0) 주요 패키지
+fastapi==0.115.14
+uvicorn==0.54.0
+jinja2==3.1.6
+python-multipart==0.0.20
+ultralytics==8.4.194
+torch==2.14.1
+torchvision==0.29.2
+retina-face==0.0.19
+deepface==0.0.100
+tensorflow==2.16.2
+tf-keras==2.16.0
+opencv-python==4.10.0.84
+numpy==1.26.4
+mysql-connector-python==26.10.0
